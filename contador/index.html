@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temporizador de Meditación</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .container {
+            text-align: center;
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .timer-circle {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 2rem;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: 300;
+            color: white;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .progress-ring {
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: 284px;
+            height: 284px;
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.3);
+            stroke-width: 4;
+            stroke-linecap: round;
+            cx: 142;
+            cy: 142;
+            r: 138;
+            stroke-dasharray: 867;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear;
+        }
+        
+        .progress-ring-active {
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 4;
+            stroke-linecap: round;
+            cx: 142;
+            cy: 142;
+            r: 138;
+            stroke-dasharray: 867;
+            stroke-dashoffset: 867;
+            transition: stroke-dashoffset 1s linear;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+        }
+        
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+        
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            min-width: 120px;
+        }
+        
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.primary {
+            background: rgba(255, 255, 255, 0.9);
+            color: #667eea;
+        }
+        
+        .btn.primary:hover {
+            background: white;
+        }
+        
+        .title {
+            color: white;
+            font-size: 2rem;
+            font-weight: 300;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1rem;
+            font-weight: 400;
+            margin-bottom: 2rem;
+        }
+        
+        .breathing-guide {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2rem;
+            font-weight: 300;
+            margin-top: 1rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .breathing-guide.show {
+            opacity: 1;
+        }
+        
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+            50% { transform: translateY(-100px) rotate(180deg); opacity: 1; }
+        }
+        
+        @media (max-width: 480px) {
+            .timer-circle {
+                width: 240px;
+                height: 240px;
+            }
+            
+            .timer-display {
+                font-size: 2.5rem;
+            }
+            
+            .progress-ring {
+                width: 244px;
+                height: 244px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-particles" id="particles"></div>
+    
+    <div class="container">
+        <h1 class="title">Meditación Mindful</h1>
+        <p class="subtitle">Encuentra tu momento de paz interior</p>
+        
+        <div class="timer-circle" id="timerCircle">
+            <svg class="progress-ring">
+                <circle class="progress-ring-circle"></circle>
+                <circle class="progress-ring-active" id="progressCircle"></circle>
+            </svg>
+            <div class="timer-display" id="timerDisplay">15:00</div>
+        </div>
+        
+        <div class="breathing-guide" id="breathingGuide">
+            Respira profundo y relájate
+        </div>
+        
+        <div class="controls">
+            <button class="btn primary" id="startBtn" onclick="toggleTimer()">Iniciar</button>
+            <button class="btn" id="resetBtn" onclick="resetTimer()">Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        let timeLeft = 15 * 60; // 15 minutos en segundos
+        let totalTime = 15 * 60;
+        let timerInterval = null;
+        let isRunning = false;
+        
+        const timerDisplay = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const timerCircle = document.getElementById('timerCircle');
+        const progressCircle = document.getElementById('progressCircle');
+        const breathingGuide = document.getElementById('breathingGuide');
+        
+        // Crear partículas flotantes
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // Formatear tiempo
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Actualizar progreso circular
+        function updateProgress() {
+            const progress = (totalTime - timeLeft) / totalTime;
+            const circumference = 2 * Math.PI * 138;
+            const offset = circumference - (progress * circumference);
+            progressCircle.style.strokeDashoffset = offset;
+        }
+        
+        // Alternar temporizador
+        function toggleTimer() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+        
+        // Iniciar temporizador
+        function startTimer() {
+            isRunning = true;
+            startBtn.textContent = 'Pausar';
+            startBtn.classList.add('primary');
+            timerCircle.classList.add('pulse');
+            breathingGuide.classList.add('show');
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = formatTime(timeLeft);
+                updateProgress();
+                
+                if (timeLeft <= 0) {
+                    completeTimer();
+                }
+            }, 1000);
+        }
+        
+        // Pausar temporizador
+        function pauseTimer() {
+            isRunning = false;
+            startBtn.textContent = 'Continuar';
+            timerCircle.classList.remove('pulse');
+            breathingGuide.classList.remove('show');
+            clearInterval(timerInterval);
+        }
+        
+        // Completar temporizador
+        function completeTimer() {
+            isRunning = false;
+            startBtn.textContent = 'Completado';
+            startBtn.classList.remove('primary');
+            timerCircle.classList.remove('pulse');
+            breathingGuide.textContent = '¡Sesión completada! Bien hecho.';
+            breathingGuide.classList.add('show');
+            clearInterval(timerInterval);
+            
+            // Efecto de finalización
+            timerCircle.style.animation = 'pulse 0.5s ease-in-out 3';
+            
+            // Simular alerta de sonido sutil (visual)
+            document.body.style.animation = 'none';
+            setTimeout(() => {
+                document.body.style.animation = 'pulse 0.3s ease-in-out 2';
+            }, 100);
+            
+            setTimeout(() => {
+                startBtn.textContent = 'Iniciar';
+                startBtn.classList.add('primary');
+            }, 3000);
+        }
+        
+        // Reiniciar temporizador
+        function resetTimer() {
+            isRunning = false;
+            timeLeft = totalTime;
+            timerDisplay.textContent = formatTime(timeLeft);
+            startBtn.textContent = 'Iniciar';
+            startBtn.classList.add('primary');
+            timerCircle.classList.remove('pulse');
+            breathingGuide.classList.remove('show');
+            breathingGuide.textContent = 'Respira profundo y relájate';
+            clearInterval(timerInterval);
+            updateProgress();
+        }
+        
+        // Inicializar
+        createParticles();
+        updateProgress();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9787e46f2403b4cb',t:'MTc1Njc2MjQ3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
